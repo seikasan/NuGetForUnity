@@ -39,7 +39,7 @@ namespace NugetForUnity.Helper
                 throw new ArgumentNullException(nameof(value));
             }
 
-            using (var md5 = new MD5CryptoServiceProvider())
+            using (var md5 = MD5.Create())
             {
                 var data = md5.ComputeHash(Encoding.Default.GetBytes(value));
                 return Convert.ToBase64String(data).Replace('+', '-').Replace('/', '_').TrimEnd('=');

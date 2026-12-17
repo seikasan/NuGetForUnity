@@ -32,7 +32,11 @@ namespace NugetForUnity.Configuration
         /// </summary>
         /// <param name="assembly">Plugin assembly.</param>
         internal NugetForUnityPluginId([NotNull] Assembly assembly)
+#if UNITY_7000_0_OR_NEWER
+            : this(assembly.GetName().Name, UnityEngine.AssemblyExtension.GetLoadedAssemblyPath(assembly))
+#else
             : this(assembly.GetName().Name, assembly.Location)
+#endif
         {
         }
 

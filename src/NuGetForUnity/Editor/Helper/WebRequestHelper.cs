@@ -30,9 +30,11 @@ namespace NugetForUnity.Helper
             int? timeOut,
             bool enableCredentialProvider)
         {
+#if !UNITY_7000_0_OR_NEWER
             // Mono doesn't have a Certificate Authority, so we have to provide all validation manually. Currently just accept anything.
             // See here: http://stackoverflow.com/questions/4926676/mono-webrequest-fails-with-https
             ServicePointManager.ServerCertificateValidationCallback = (sender, certificate, chain, sslPolicyErrors) => true;
+#endif
             try
             {
 #pragma warning disable SYSLIB0014 // Type or member is obsolete
