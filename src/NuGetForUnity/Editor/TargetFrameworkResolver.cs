@@ -117,6 +117,10 @@ namespace NugetForUnity
         [NotNull]
         private static readonly TargetFrameworkSupport[] PrioritizedTargetFrameworksPreferNetStandard20Or21;
 
+#if UNITY_7000_0_OR_NEWER
+        private static readonly string[] Unity7Frameworks = { "unity", "net10.0", "net9.0", "net8.0", "net7.0", "net6.0", "net5.0" };
+#endif
+
         static TargetFrameworkResolver()
         {
             PrioritizedTargetFrameworksPreferNetStandard20Or21 = PrioritizedTargetFrameworks.OrderBy(
@@ -159,6 +163,9 @@ namespace NugetForUnity
                 {
                     case ApiCompatibilityLevel.NET_4_6:
                         return DotnetVersionCompatibilityLevel.NetFramework46Or48;
+#if UNITY_7000_0_OR_NEWER
+                    case ApiCompatibilityLevel.NET:
+#endif
                     case ApiCompatibilityLevel.NET_Standard_2_0:
                         return DotnetVersionCompatibilityLevel.NetStandard20Or21;
                     default:
@@ -218,6 +225,22 @@ namespace NugetForUnity
                     return bestMatch;
                 }
             }
+
+#if UNITY_7000_0_OR_NEWER
+            // Prefer native .NET assets before falling back to the existing .NET Standard rules.
+            if (CurrentBuildTargetApiCompatibilityLevel.Value == ApiCompatibilityLevel.NET)
+            {
+                foreach (var framework in Unity7Frameworks)
+                {
+                    var match = availableTargetFrameworks.FirstOrDefault(item =>
+                        string.Equals(getTargetFrameworkString(item), framework, StringComparison.OrdinalIgnoreCase));
+                    if (!Equals(match, default(T)))
+                    {
+                        return match;
+                    }
+                }
+            }
+#endif
 
             var currentDotnetVersion = CurrentBuildTargetDotnetVersionCompatibilityLevel;
             var currentUnityVersion = UnityVersion.Current;

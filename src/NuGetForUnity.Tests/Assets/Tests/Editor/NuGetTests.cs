@@ -722,6 +722,20 @@ public class NuGetTests
         Assert.That(parsedSource.SavedPassword, Is.EqualTo(password));
     }
 
+#if UNITY_7000_0_OR_NEWER
+    [Test]
+    public void Unity7SelectsCompatibleFramework()
+    {
+        var frameworks = new[] { "netstandard2.1", "net6.0", "net8.0", "net11.0" };
+        Assert.AreEqual("net8.0", TargetFrameworkResolver.TryGetBestTargetFramework(frameworks, null));
+        Assert.AreEqual("net6.0", TargetFrameworkResolver.TryGetBestTargetFramework(frameworks, "net6.0"));
+        Assert.AreEqual("net10.0", TargetFrameworkResolver.TryGetBestTargetFramework(new[] { "net8.0", "net10.0", "net9.0" }, null));
+        Assert.AreEqual("unity", TargetFrameworkResolver.TryGetBestTargetFramework(new[] { "net10.0", "unity" }, null));
+        Assert.AreEqual("netstandard2.1", TargetFrameworkResolver.TryGetBestTargetFramework(new[] { "net48", "netstandard2.1" }, null));
+        Assert.IsNull(TargetFrameworkResolver.TryGetBestTargetFramework(new[] { "net11.0", "net8.0-windows", "net48" }, null));
+    }
+#endif
+
     [Test]
     [TestCase("2018.4.30f1", false, false, false)]
     [TestCase("2018.4.30f1", true, false, false)]

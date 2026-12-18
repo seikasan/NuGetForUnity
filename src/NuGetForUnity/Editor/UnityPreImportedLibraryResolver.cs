@@ -7,6 +7,9 @@ using NugetForUnity.Configuration;
 using UnityEditor;
 using UnityEditor.Compilation;
 using UnityEngine;
+#if UNITY_7000_0_OR_NEWER
+using Assembly = UnityEditor.Compilation.ProjectInfo;
+#endif
 
 namespace NugetForUnity
 {
@@ -78,17 +81,23 @@ namespace NugetForUnity
 
             // Search the all project assemblies that are not editor only.
             // We only use player assemblies as we don't need to collect UnityEditor assemblies, we don't support installing NuGet packages with reference to UnityEditor.
+#if !UNITY_7000_0_OR_NEWER
 #if UNITY_2019_3_OR_NEWER
             const AssembliesType assemblyType = AssembliesType.PlayerWithoutTestAssemblies;
 #else
             const AssembliesType assemblyType = AssembliesType.Player;
 #endif
+#endif
             IEnumerable<Assembly> projectAssemblies;
             var failedToGetAssembliesFromUnity = false;
             try
             {
+#if UNITY_7000_0_OR_NEWER
+                projectAssemblies = CompilationPipeline.GetProjects(ProjectTarget.Player).Where(project => !project.isEditorOnly);
+#else
                 projectAssemblies = CompilationPipeline.GetAssemblies(assemblyType)
                     .Where(playerAssembly => playerAssembly.flags != AssemblyFlags.EditorAssembly);
+#endif
             }
             catch (Exception exception)
             {
@@ -102,7 +111,11 @@ namespace NugetForUnity
             }
 
             // Collect all referenced assemblies but exclude all assemblies installed by NuGetForUnity.
+#if UNITY_7000_0_OR_NEWER
+            var projectReferences = projectAssemblies.SelectMany(project => project.referencePaths.Concat(project.referencedProjects));
+#else
             var projectReferences = projectAssemblies.SelectMany(playerAssembly => playerAssembly.allReferences);
+#endif
             alreadyImportedLibs = new HashSet<string>(
                 projectReferences.Select(Path.GetFileNameWithoutExtension)
                     .Where(assemblyName => !alreadyInstalledDllFileNames.Contains(assemblyName)));
@@ -120,8 +133,12 @@ namespace NugetForUnity
             IEnumerable<Assembly> editorOnlyAssemblies;
             try
             {
+#if UNITY_7000_0_OR_NEWER
+                editorOnlyAssemblies = CompilationPipeline.GetProjects(ProjectTarget.Editor).Where(project => project.isEditorOnly);
+#else
                 editorOnlyAssemblies = CompilationPipeline.GetAssemblies(AssembliesType.Editor)
                     .Where(assembly => assembly.flags == AssemblyFlags.EditorAssembly);
+#endif
             }
             catch (Exception exception)
             {
